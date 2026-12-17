@@ -1,0 +1,116 @@
+/* ウマブレイン独自の見た目(色・枠色・アニメーションなど)。新しい見た目はここに普通のCSSで書きます。 */
+body {
+  font-family: 'M PLUS Rounded 1c', 'Inter', sans-serif;
+  background-color: #FBF8F1;
+  color: #4A3728;
+  background-image: radial-gradient(#E5D8C1 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+/* 木目調のあたたかいヘッダー＆カードアクセント */
+.wood-panel {
+  background: linear-gradient(135deg, #FBF8F1 0%, #F3E9D7 100%);
+  border: 2px solid #D9C3A3;
+  box-shadow: 0 4px 12px rgba(140, 98, 57, 0.08);
+}
+
+.turf-banner {
+  background: linear-gradient(135deg, #2F6F4E 0%, #4E9468 100%);
+}
+
+/* JRA公式 枠色バッジ */
+.waku-1 { background-color: #FFFFFF; color: #1E293B; border: 1.5px solid #94A3B8; }
+.waku-2 { background-color: #1E293B; color: #FFFFFF; border: 1.5px solid #0F172A; }
+.waku-3 { background-color: #DC2626; color: #FFFFFF; border: 1.5px solid #B91C1C; }
+.waku-4 { background-color: #2563EB; color: #FFFFFF; border: 1.5px solid #1D4ED8; }
+.waku-5 { background-color: #FACC15; color: #1E293B; border: 1.5px solid #CA8A04; }
+.waku-6 { background-color: #16A34A; color: #FFFFFF; border: 1.5px solid #15803D; }
+.waku-7 { background-color: #F97316; color: #FFFFFF; border: 1.5px solid #EA580C; }
+.waku-8 { background-color: #F472B6; color: #FFFFFF; border: 1.5px solid #DB2777; }
+
+/* アニメーション */
+@keyframes gallop {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  25% { transform: translateY(-6px) rotate(-4deg); }
+  75% { transform: translateY(-3px) rotate(4deg); }
+}
+.animate-gallop {
+  animation: gallop 0.7s infinite ease-in-out;
+}
+
+/* スクロールバーのカスタマイズ */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: #F3E9D7; border-radius: 4px; }
+::-webkit-scrollbar-thumb { background: #C2A885; border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: #8C6239; }
+
+/* タブのアクティブ状態 */
+.nav-tab.active {
+  background-color: #2F6F4E;
+  color: #FFFFFF;
+  box-shadow: 0 3px 8px rgba(47, 111, 78, 0.25);
+}
+
+/* 下書き(まだ保存していないAI分析)のお知らせ帯 */
+.draft-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 8px;
+  padding: 6px 10px;
+  border: 1.5px dashed #D97706;
+  border-radius: 10px;
+  background-color: #FFFBEB;
+  color: #92400E;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+.draft-bar.hidden { display: none; }
+
+/* 出典リンク(AIが検索で参照したページ) */
+.source-list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  margin-top: 6px;
+  font-size: 10px;
+  line-height: 1.4;
+  white-space: normal;
+}
+.source-label {
+  font-weight: 800;
+  color: #8C6239;
+}
+.source-link {
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 1px 6px;
+  border: 1px solid #D9C3A3;
+  border-radius: 6px;
+  background-color: #FBF8F1;
+  color: #2F6F4E;
+  text-decoration: none;
+}
+.source-link:hover { text-decoration: underline; }
+
+/* AI設定(設定画面の中) */
+.ai-settings { font-size: 11px; color: #5C3D22; }
+.ai-settings label { display: block; font-weight: 800; margin: 6px 0 2px; }
+.ai-settings input[type="text"], .ai-settings input[type="password"] {
+  width: 100%;
+  padding: 5px 8px;
+  border: 1px solid #D9C3A3;
+  border-radius: 8px;
+  background: #FFFFFF;
+  font-size: 12px;
+}
+.ai-settings .ai-row { display: flex; gap: 6px; align-items: center; }
+.ai-settings .ai-note { font-size: 10px; color: #8C6239; line-height: 1.5; margin-top: 3px; }
+.ai-settings .ai-test-result { margin-top: 6px; padding: 5px 8px; border-radius: 8px; background: #FBF8F1; border: 1px dashed #D9C3A3; white-space: pre-wrap; }
+.ai-settings .ai-test-result:empty { display: none; }

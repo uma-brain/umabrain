@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- ホーム画面に追加したときの設定(アプリ名・アイコン・全画面表示) -->
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="ウマブレイン">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="theme-color" content="#2F6F4E">
+  <title>ウマブレイン (UmaBrain) - ナチュラル可愛い競馬予想＆馬券管理</title>
+  <!-- 見た目: Tailwind(使っているクラスだけを書き出したCSS) と 独自CSS -->
+  <!-- 予備: もし見た目が崩れたら、下の2つのコメント(CDN と tailwind.config)を外すと元のオンライン版Tailwindに戻せます
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            turf: {
+              dark: '#2F6F4E',
+              DEFAULT: '#4E9468',
+              light: '#EBF5EE',
+              soft: '#D5ECD9'
+            },
+            wood: {
+              cream: '#FBF8F1',
+              beige: '#F3E9D7',
+              tan: '#D9C3A3',
+              brown: '#8C6239',
+              dark: '#5C3D22'
+            }
+          },
+          fontFamily: {
+            rounded: ['"M PLUS Rounded 1c"', '"Inter"', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+  -->
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="tailwind.css">
+  <!-- Google Fonts: M PLUS Rounded 1c & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=M+PLUS+Rounded+1c:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+</head>
+<body class="min-h-screen flex flex-col pb-20 md:pb-8">
+
+  <!-- ==================== ヘッダー ==================== -->
+  <header class="turf-banner text-white shadow-md sticky top-0 z-40">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+      <!-- ロゴ＆アプリ名 -->
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 bg-wood-cream rounded-2xl flex items-center justify-center shadow-inner border-2 border-wood-tan shrink-0">
+          <!-- かわいいお馬さんSVGロゴ -->
+          <svg viewBox="0 0 64 64" class="w-9 h-9" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M18 22C16 14 22 10 26 15C28 11 35 12 37 18C44 19 50 26 50 36C50 46 42 52 32 52C22 52 14 45 14 35C14 30 16 25 18 22Z" fill="#C68B59"/>
+            <path d="M19 20L15 11L24 16Z" fill="#8C6239"/>
+            <path d="M36 17L42 10L41 20Z" fill="#8C6239"/>
+            <ellipse cx="32" cy="42" rx="11" ry="8" fill="#F3E9D7"/>
+            <circle cx="28" cy="41" r="1.5" fill="#5C3D22"/>
+            <circle cx="36" cy="41" r="1.5" fill="#5C3D22"/>
+            <path d="M29 45C30.5 46.5 33.5 46.5 35 45" stroke="#5C3D22" stroke-width="1.8" stroke-linecap="round"/>
+            <circle cx="24" cy="30" r="2.8" fill="#3B2716"/>
+            <circle cx="25" cy="29" r="0.9" fill="#FFFFFF"/>
+            <circle cx="40" cy="30" r="2.8" fill="#3B2716"/>
+            <circle cx="41" cy="29" r="0.9" fill="#FFFFFF"/>
+            <circle cx="20" cy="35" r="2.5" fill="#F4A4A4" opacity="0.6"/>
+            <circle cx="44" cy="35" r="2.5" fill="#F4A4A4" opacity="0.6"/>
+            <path d="M27 16C29 22 35 22 37 17" stroke="#5C3D22" stroke-width="2.5" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 id="headerAppName" class="text-lg md:text-xl font-extrabold tracking-wide cursor-pointer hover:underline" onclick="openAppNameModal()" title="クリックしてアプリ名を変更">ウマブレイン</h1>
+            <button onclick="openAppNameModal()" class="text-turf-soft hover:text-white p-1 rounded-lg transition" title="アプリ名を変更">
+              <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+          <p class="text-[11px] text-turf-light opacity-90 hidden sm:block">あなたの思考回路で勝つ・記録する・楽しむ競馬ブレイン</p>
+        </div>
+      </div>
+
+      <!-- 右側アクション（サンプル読込・ログイン状態） -->
+      <div class="flex items-center gap-2">
+        <button onclick="loadSampleData(true)" class="hidden sm:flex items-center gap-1.5 bg-white/15 hover:bg-white/25 text-white text-xs font-bold px-3 py-2 rounded-xl transition border border-white/20">
+          <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+          公式データ反映
+        </button>
+        <button id="authStatusBtn" onclick="openAuthModal()" class="flex items-center gap-2 bg-wood-cream text-wood-dark hover:bg-wood-beige text-xs font-bold px-3 py-2 rounded-xl shadow transition border border-wood-tan">
+          <i data-lucide="cloud" class="w-4 h-4 text-turf-dark"></i>
+          <span id="authStatusText">接続中...</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- PC用ナビゲーションタブ -->
+    <div class="bg-wood-beige/95 border-t border-wood-tan text-wood-dark hidden md:block">
+      <div class="max-w-6xl mx-auto px-4 py-2 flex items-center gap-2">
+        <button onclick="switchTab('predict')" data-tab="predict" class="nav-tab active flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold transition hover:bg-turf-light">
+          <i data-lucide="brain-circuit" class="w-4 h-4"></i> AI予想ブレイン
+        </button>
+        <button onclick="switchTab('watch')" data-tab="watch" class="nav-tab flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold transition hover:bg-turf-light">
+          <i data-lucide="ticket" class="w-4 h-4"></i> 馬券＆観戦ボード
+        </button>
+        <button onclick="switchTab('history')" data-tab="history" class="nav-tab flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold transition hover:bg-turf-light">
+          <i data-lucide="book-open" class="w-4 h-4"></i> レース履歴
+        </button>
+        <button onclick="switchTab('analytics')" data-tab="analytics" class="nav-tab flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold transition hover:bg-turf-light">
+          <i data-lucide="bar-chart-3" class="w-4 h-4"></i> 収支＆分析
+        </button>
+        <button onclick="switchTab('rules')" data-tab="rules" class="nav-tab flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold transition hover:bg-turf-light">
+          <i data-lucide="scroll-text" class="w-4 h-4"></i> マイルール管理
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== メインコンテンツ ==================== -->
+  <main class="max-w-6xl w-full mx-auto px-3 sm:px-4 py-5 flex-1">
+
+    <!-- 現在選択中のレースバー（予想・観戦タブで共通表示） -->
+    <div id="activeRaceBar" class="wood-panel rounded-2xl p-3 mb-5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2 flex-wrap">
+        <span class="bg-turf-dark text-white text-xs font-bold px-2.5 py-1 rounded-lg">対象レース</span>
+        <select id="raceSelector" onchange="selectRace(this.value)" class="bg-white border-2 border-wood-tan rounded-xl px-3 py-1.5 text-sm font-bold text-wood-dark focus:outline-none focus:border-turf">
+          <!-- JSで動的生成 -->
+        </select>
+        <span id="activeRaceMeta" class="text-xs font-bold text-wood-brown bg-wood-cream px-2.5 py-1 rounded-lg border border-wood-tan"></span>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="openEditRaceModal()" class="bg-white hover:bg-wood-beige text-wood-dark border border-wood-tan text-xs font-bold px-3 py-2 rounded-xl transition flex items-center gap-1.5">
+          <i data-lucide="settings-2" class="w-4 h-4"></i> レース編集
+        </button>
+        <button onclick="openNewRaceModal()" class="bg-turf hover:bg-turf-dark text-white text-xs font-bold px-3 py-2 rounded-xl shadow-sm transition flex items-center gap-1.5">
+          <i data-lucide="plus-circle" class="w-4 h-4"></i> 新規レース作成
+        </button>
+      </div>
+    </div>
+
+    <!-- ========================================================== -->
+    <!-- TAB 1: AI予想＆レース登録（予想ブレイン） -->
+    <!-- ========================================================== -->
+    <section id="tab-predict" class="tab-content space-y-5"><!-- 中身は screen-predict.js --></section>
+
+    <!-- ========================================================== -->
+    <!-- TAB 2: 馬券登録＆レース観戦モード（観戦ボード） -->
+    <!-- ========================================================== -->
+    <section id="tab-watch" class="tab-content hidden space-y-5"><!-- 中身は screen-tickets.js --></section>
+
+    <!-- ========================================================== -->
+    <!-- TAB 3: レース履歴・データ蓄積 -->
+    <!-- ========================================================== -->
+    <section id="tab-history" class="tab-content hidden space-y-5"><!-- 中身は screen-history.js --></section>
+
+    <!-- ========================================================== -->
+    <!-- TAB 4: 収支＆ロジック分析ダッシュボード -->
+    <!-- ========================================================== -->
+    <section id="tab-analytics" class="tab-content hidden space-y-5"><!-- 中身は screen-stats.js --></section>
+
+    <!-- ========================================================== -->
+    <!-- TAB 5: マイ予想ロジック管理（ルールの言語化＆編集） -->
+    <!-- ========================================================== -->
+    <section id="tab-rules" class="tab-content hidden space-y-5"><!-- 中身は screen-rules.js --></section>
+
+  </main>
+
+  <!-- ==================== モバイル下部ナビゲーション ==================== -->
+  <nav class="md:hidden fixed bottom-0 left-0 right-0 bg-wood-cream border-t-2 border-wood-tan px-2 py-1.5 flex justify-around items-center z-40 shadow-lg">
+    <button onclick="switchTab('predict')" data-tab="predict" class="nav-tab active flex flex-col items-center p-1.5 rounded-xl text-[10px] font-bold w-16">
+      <i data-lucide="brain-circuit" class="w-5 h-5 mb-0.5"></i> 予想
+    </button>
+    <button onclick="switchTab('watch')" data-tab="watch" class="nav-tab flex flex-col items-center p-1.5 rounded-xl text-[10px] font-bold w-16">
+      <i data-lucide="ticket" class="w-5 h-5 mb-0.5"></i> 観戦
+    </button>
+    <button onclick="switchTab('history')" data-tab="history" class="nav-tab flex flex-col items-center p-1.5 rounded-xl text-[10px] font-bold w-16">
+      <i data-lucide="book-open" class="w-5 h-5 mb-0.5"></i> 履歴
+    </button>
+    <button onclick="switchTab('analytics')" data-tab="analytics" class="nav-tab flex flex-col items-center p-1.5 rounded-xl text-[10px] font-bold w-16">
+      <i data-lucide="bar-chart-3" class="w-5 h-5 mb-0.5"></i> 分析
+    </button>
+    <button onclick="switchTab('rules')" data-tab="rules" class="nav-tab flex flex-col items-center p-1.5 rounded-xl text-[10px] font-bold w-16">
+      <i data-lucide="scroll-text" class="w-5 h-5 mb-0.5"></i> ルール
+    </button>
+  </nav>
+
+  <!-- ==================== 各種モーダル ==================== -->
+
+  <!-- ローディングオーバーレイ（走るお馬さん） -->
+  <div id="loadingOverlay" class="hidden fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="wood-panel rounded-3xl p-6 max-w-sm w-full text-center space-y-3">
+      <div class="w-20 h-20 mx-auto bg-turf-light rounded-full flex items-center justify-center border-2 border-turf">
+        <svg viewBox="0 0 64 64" class="w-14 h-14 animate-gallop" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M18 22C16 14 22 10 26 15C28 11 35 12 37 18C44 19 50 26 50 36C50 46 42 52 32 52C22 52 14 45 14 35C14 30 16 25 18 22Z" fill="#C68B59"/>
+          <ellipse cx="32" cy="42" rx="11" ry="8" fill="#F3E9D7"/>
+          <circle cx="24" cy="30" r="2.8" fill="#3B2716"/>
+          <circle cx="40" cy="30" r="2.8" fill="#3B2716"/>
+          <path d="M29 45C30.5 46.5 33.5 46.5 35 45" stroke="#5C3D22" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <h3 id="loadingTitle" class="text-base font-extrabold text-turf-dark">AIブレインが分析中...</h3>
+      <p id="loadingSubtitle" class="text-xs text-wood-brown">JRA公式情報とマイルールを照合しています</p>
+    </div>
+  </div>
+
+  <!-- 汎用モーダルコンテナ -->
+  <div id="modalBackdrop" class="hidden fixed inset-0 bg-black/50 backdrop-blur-xs z-50 flex items-center justify-center p-4 overflow-y-auto">
+    <div id="modalContent" class="wood-panel rounded-3xl p-5 sm:p-6 max-w-lg w-full max-h-[90vh] overflow-y-auto relative">
+      <!-- JSで中身を差し替え -->
+    </div>
+  </div>
+
+  <!-- トースト通知 -->
+  <div id="toastContainer" class="fixed top-20 right-4 z-50 space-y-2 pointer-events-none"></div>
+
+  <!-- ==================== アプリケーションスクリプト ==================== -->
+  <!-- 読み込む順番に意味があります(データ → 計算 → 部品 → 画面 → 起動)。 -->
+  <script src="defaults.js"></script>
+  <script src="db.js"></script>
+  <script src="store.js"></script>
+  <script src="ai-client.js"></script>
+  <script src="ai.js"></script>
+  <script src="tickets.js"></script>
+  <script src="stats.js"></script>
+  <script src="common.js"></script>
+  <script src="proposal.js"></script>
+  <script src="race-modals.js"></script>
+  <script src="ticket-edit.js"></script>
+  <script src="ai-settings.js"></script>
+  <script src="screen-predict.js"></script>
+  <script src="screen-chat.js"></script>
+  <script src="screen-result.js"></script>
+  <script src="screen-tickets.js"></script>
+  <script src="screen-ticket-builder.js"></script>
+  <script src="screen-history.js"></script>
+  <script src="screen-stats.js"></script>
+  <script src="screen-rules.js"></script>
+  <script src="screen-settings.js"></script>
+  <script src="main.js"></script>
+
+</body>
+</html>
+
