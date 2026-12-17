@@ -3,11 +3,16 @@
 // ・APIキー/モデル名/検索ON・OFFは「設定」(この端末だけ)から読みます。書き出しには入りません
 // ・APIキーはURLに付けず、ヘッダー(x-goog-api-key)で送ります
 
-const AI_DEFAULT_MODEL = 'gemini-2.5-flash';
-// 設定画面の候補(自由に入力も可)。料金や無料枠は変わるので、公式の料金ページで確認してください
-const AI_MODEL_SUGGESTIONS = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-3.5-flash', 'gemini-3-flash-preview'];
+// 初期モデル。2026年12月の公式料金ページで「無料枠あり・現行」と確認できたものです
+// (gemini-2.5-flash は新しいキーでは使えなくなっていたため外しました)
+const AI_DEFAULT_MODEL = 'gemini-3.5-flash';
+// 設定画面の候補(自由に入力も可)。実際に使える一覧は「使えるモデルを取得」で確認できます
+const AI_MODEL_SUGGESTIONS = ['gemini-3.5-flash', 'gemini-3.6-flash', 'gemini-3.1-flash-lite', 'gemini-3.5-flash-lite'];
+// 以前の初期値(新しいキーでは使えない)。保存されていたら新しい初期値に直します
+const AI_RETIRED_MODELS = ['gemini-2.5-flash', 'gemini-2.5-flash-lite'];
 
-let aiSettings = { apiKey: '', model: AI_DEFAULT_MODEL, useSearch: true };
+// 検索は無料枠では3系のモデルで使えないため、初期値はOFFです(有料枠にしたらONにできます)
+let aiSettings = { apiKey: '', model: AI_DEFAULT_MODEL, useSearch: false };
 
 // 起動時に設定を読み込みます
 async function loadAISettings() {
@@ -19,8 +24,14 @@ async function loadAISettings() {
     aiSettings = {
       apiKey: apiKey || '',
       model: model || AI_DEFAULT_MODEL,
-      useSearch: useSearch === undefined ? true : !!useSearch
+      useSearch: useSearch === undefined ? false : !!useSearch
     };
+    // 使えなくなった古い初期モデルが保存されていたら、新しい初期値に直します(検索もOFFに)
+    if (AI_RETIRED_MODELS.includes(aiSettings.model)) {
+      aiSettings.model = AI_DEFAULT_MODEL;
+      aiSettings.useSearch = false;
+      await saveAISettings({});
+    }
   } catch (e) {
     console.warn('AI settings load error:', e);
   }
@@ -62,7 +73,9 @@ function explainGeminiError(status, body, usedSearch) {
       ? `回数の上限に達したか、無料枠ではこのモデル（${model}）で検索が使えません。少し待つか、設定で「検索を使う」をOFFにしてください。`
       : 'AIの回数上限に達しました。少し時間をおいてから試してください。';
   }
-  if (status === 404) return `モデル名「${model}」が見つかりません。設定画面でモデル名を確認してください。`;
+  if (status === 404) {
+    return `モデル名「${model}」は、このキーでは使えません（新しいキーでは終了しているモデルの場合があります）。設定画面の「使えるモデルを取得」を押して、一覧から選んでください。`;
+  }
   if (status === 403) return 'このキーではGemini APIが使えないようです。キーの使える範囲(制限)を確認してください。';
   if (status === 400) return `AIへの依頼が受け付けられませんでした（${msg.slice(0, 80) || '400'}）。`;
   if (status >= 500) return 'Gemini側が混み合っています。少し時間をおいてから試してください。';
@@ -133,6 +146,38 @@ async function askGemini({ parts, wantSearch = false }) {
     await new Promise(r => setTimeout(r, delay));
     delay *= 2;
   }
+}
+
+// このキーで使えるモデルの一覧を Google に問い合わせます(文章を作れる gemini 系だけ)
+// ※一覧に出ても実際には使えないモデルもあるので、選んだあとは「接続テスト」で確かめてください
+async function listAvailableModels() {
+  if (!aiSettings.apiKey) {
+    throw new AIError('先にAPIキーを入れてください。');
+  }
+  const names = [];
+  let pageToken = '';
+  for (let i = 0; i < 5; i++) {
+    const url = 'https://generativelanguage.googleapis.com/v1beta/models?pageSize=200' + (pageToken ? `&pageToken=${encodeURIComponent(pageToken)}` : '');
+    let response;
+    try {
+      response = await fetch(url, { headers: { 'x-goog-api-key': aiSettings.apiKey } });
+    } catch (netErr) {
+      throw new AIError('インターネットにつながらないか、AIに接続できませんでした。', netErr.message);
+    }
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok) throw new AIError(explainGeminiError(response.status, body, false), `${response.status}`);
+    (body.models || []).forEach(m => {
+      const id = String(m.name || '').replace(/^models\//, '');
+      const ok = (m.supportedGenerationMethods || []).includes('generateContent');
+      if (ok && /^gemini-/.test(id) && !/(embedding|image|tts|live|audio|robotics|computer-use|aqa|learnlm|thinking-exp|-exp)/.test(id)) names.push(id);
+    });
+    if (!body.nextPageToken) break;
+    pageToken = body.nextPageToken;
+  }
+  // flash / flash-lite を先に、新しい番号を上に並べます
+  const rank = id => (/flash-lite/.test(id) ? 1 : /flash/.test(id) ? 0 : 2);
+  // 使えなくなった古いモデルは、一覧に出ても実際は使えないので除きます
+  return [...new Set(names)].filter(id => !AI_RETIRED_MODELS.includes(id)).sort((a, b) => rank(a) - rank(b) || b.localeCompare(a, 'en', { numeric: true }));
 }
 
 // 文章だけで質問する時の近道

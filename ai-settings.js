@@ -17,10 +17,13 @@ function renderAISettingsHTML() {
             <label for="aiModelInput">モデル名</label>
             <input id="aiModelInput" type="text" list="aiModelList" value="${escapeChatHtml(s.model)}" placeholder="${AI_DEFAULT_MODEL}">
             <datalist id="aiModelList">${options}</datalist>
+            <button onclick="loadModelList()" class="bg-white hover:bg-wood-beige text-wood-dark border border-wood-tan font-bold text-[11px] px-2 py-1 rounded-lg" style="margin-top:4px;">使えるモデルを取得</button>
+            <div id="aiModelChoices" class="ai-model-choices"></div>
+            <p class="ai-note">モデル名が「見つかりません」と出たときは、上のボタンで一覧を出して選んでください。</p>
             <label class="ai-row" style="font-weight:800;margin-top:8px;cursor:pointer;">
               <input id="aiUseSearchInput" type="checkbox" ${s.useSearch ? 'checked' : ''}> 検索を使う（Google検索で最新情報を調べ、出典リンクを表示）
             </label>
-            <p class="ai-note">無料枠では、3系のモデル（例: gemini-3.5-flash）は検索が使えません。gemini-2.5-flash は1日の回数上限つきで使えます（2026年12月時点の公式情報。変わることがあります）。検索OFFのときは、登録済みの出走馬や貼り付け・画像の内容だけを材料にし、分からない成績は「不明」と答えます。</p>
+            <p class="ai-note">無料枠では、3系のモデルは検索が使えません（2026年12月時点の公式の料金ページの情報。変わることがあります）。検索を使うには有料枠の設定が必要です。検索OFFのときは、登録済みの出走馬や貼り付け・画像の内容だけを材料にし、分からない成績は「不明」と答えます。</p>
             <div class="grid grid-cols-2 gap-2" style="margin-top:8px;">
               <button onclick="saveAISettingsFromForm()" class="bg-turf-dark hover:bg-turf text-white font-extrabold text-xs py-2 rounded-xl">AI設定を保存</button>
               <button onclick="testAIConnection()" class="bg-white hover:bg-turf-light text-turf-dark border-2 border-turf font-extrabold text-xs py-2 rounded-xl">接続テスト</button>
@@ -37,6 +40,27 @@ function readAISettingsForm() {
     useSearch: !!document.getElementById('aiUseSearchInput')?.checked
   };
 }
+
+// 使えるモデルの一覧を取得して、押すとモデル名欄に入るボタンとして並べます
+window.loadModelList = async function() {
+  const box = document.getElementById('aiModelChoices');
+  if (!box) return;
+  const key = (document.getElementById('aiApiKeyInput')?.value || '').trim();
+  if (key !== aiSettings.apiKey) await saveAISettings({ apiKey: key });
+  box.textContent = '取得中…';
+  try {
+    const models = await listAvailableModels();
+    if (models.length === 0) { box.textContent = '使えるモデルが見つかりませんでした。'; return; }
+    box.innerHTML = models.map(m => `<button type="button" class="ai-model-chip" onclick="pickModel('${m}')">${m}</button>`).join('');
+  } catch (e) {
+    box.textContent = aiErrorMessage(e, 'モデル一覧を取得できませんでした。');
+  }
+};
+
+window.pickModel = function(id) {
+  const el = document.getElementById('aiModelInput');
+  if (el) el.value = id;
+};
 
 window.toggleApiKeyVisible = function() {
   const el = document.getElementById('aiApiKeyInput');
@@ -75,6 +99,12 @@ window.testAIConnection = async function() {
     }
   } catch (e) {
     lines.push(`❌ ${aiErrorMessage(e, '接続できませんでした')}`);
+    if (/モデル名/.test(aiErrorMessage(e, ''))) {
+      try {
+        const models = await listAvailableModels();
+        if (models.length) lines.push(`使えそうなモデル: ${models.slice(0, 6).join(' / ')}\n（「使えるモデルを取得」から選べます）`);
+      } catch (e2) { /* 一覧が取れない時は案内だけにします */ }
+    }
   }
   show(lines.join('\n'));
 };

@@ -114,3 +114,13 @@ body {
 .ai-settings .ai-note { font-size: 10px; color: #8C6239; line-height: 1.5; margin-top: 3px; }
 .ai-settings .ai-test-result { margin-top: 6px; padding: 5px 8px; border-radius: 8px; background: #FBF8F1; border: 1px dashed #D9C3A3; white-space: pre-wrap; }
 .ai-settings .ai-test-result:empty { display: none; }
+.ai-settings .ai-model-choices { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; font-size: 10px; line-height: 1.5; }
+.ai-settings .ai-model-chip {
+  padding: 2px 8px;
+  border: 1px solid #2F6F4E;
+  border-radius: 999px;
+  background: #EBF5EE;
+  color: #2F6F4E;
+  font-size: 11px;
+  font-weight: 700;
+}
